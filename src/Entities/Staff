@@ -1,0 +1,64 @@
+{
+    "name": "Staff",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string"
+        },
+        "email": {
+            "type": "string"
+        },
+        "phone": {
+            "type": "string"
+        },
+        "brand": {
+            "type": "string",
+            "enum": [
+                "sneaker_studio",
+                "afrostyle_salon",
+                "urbanwear"
+            ],
+            "description": "Primary brand assignment"
+        },
+        "role": {
+            "type": "string",
+            "enum": [
+                "stylist",
+                "cleaner",
+                "sales",
+                "manager"
+            ],
+            "description": "Staff role"
+        },
+        "specialties": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Specialization tags"
+        },
+        "photo": {
+            "type": "string"
+        },
+        "rating": {
+            "type": "number"
+        },
+        "reviews_count": {
+            "type": "number",
+            "default": 0
+        },
+        "available": {
+            "type": "boolean",
+            "default": true
+        },
+        "schedule": {
+            "type": "object",
+            "description": "Weekly availability schedule"
+        }
+    },
+    "required": [
+        "name",
+        "brand",
+        "role"
+    ]
+}

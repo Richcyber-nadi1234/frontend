@@ -1,0 +1,93 @@
+{
+    "name": "Product",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string",
+            "description": "Product name"
+        },
+        "brand": {
+            "type": "string",
+            "enum": [
+                "sneaker_studio",
+                "urbanwear"
+            ],
+            "description": "Which brand this product belongs to"
+        },
+        "sneaker_brand": {
+            "type": "string",
+            "description": "Sneaker brand name (Nike, Adidas, etc.)"
+        },
+        "category": {
+            "type": "string",
+            "description": "Product category"
+        },
+        "description": {
+            "type": "string",
+            "description": "Product description"
+        },
+        "price": {
+            "type": "number",
+            "description": "Price in GHS"
+        },
+        "original_price": {
+            "type": "number",
+            "description": "Original price before discount"
+        },
+        "images": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Product image URLs"
+        },
+        "sizes": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Available sizes"
+        },
+        "colors": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Available colors"
+        },
+        "material": {
+            "type": "string",
+            "description": "Primary material (Leather, Canvas, etc.)"
+        },
+        "stock": {
+            "type": "number",
+            "description": "Stock quantity"
+        },
+        "condition": {
+            "type": "string",
+            "enum": [
+                "new",
+                "pre-owned",
+                "restored"
+            ],
+            "description": "Product condition (for sneakers)"
+        },
+        "featured": {
+            "type": "boolean",
+            "default": false
+        },
+        "rating": {
+            "type": "number",
+            "description": "Average rating"
+        },
+        "reviews_count": {
+            "type": "number",
+            "default": 0
+        }
+    },
+    "required": [
+        "name",
+        "brand",
+        "price"
+    ]
+}

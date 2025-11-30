@@ -1,0 +1,172 @@
+import React, { useState, useEffect } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { motion } from 'framer-motion';
+import { Star, ThumbsUp, User } from 'lucide-react';
+import { format } from 'date-fns';
+import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
+import GlassCard from '@/components/ui/GlassCard';
+import AnimatedButton from '@/components/ui/AnimatedButton';
+import { toast } from 'sonner';
+
+export default function ProductReviews({ productId, reviews, avgRating }) {
+    const queryClient = useQueryClient();
+    const [user, setUser] = useState(null);
+    const [showForm, setShowForm] = useState(false);
+    const [newReview, setNewReview] = useState({ rating: 5, comment: '' });
+
+    useEffect(() => {
+        const getUser = async () => {
+            try {
+                const u = await base44.auth.me();
+                setUser(u);
+            } catch { }
+        };
+        getUser();
+    }, []);
+
+    const createReview = useMutation({
+        mutationFn: (data) => base44.entities.Review.create(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries(['product-reviews']);
+            setShowForm(false);
+            setNewReview({ rating: 5, comment: '' });
+            toast.success('Review submitted!');
+        },
+    });
+
+    const handleSubmit = () => {
+        if (!user) {
+            toast.error('Please log in to leave a review');
+            return;
+        }
+        createReview.mutate({
+            customer_email: user.email,
+            customer_name: user.full_name,
+            type: 'product',
+            reference_id: productId,
+            rating: newReview.rating,
+            comment: newReview.comment,
+        });
+    };
+
+    // Rating distribution
+    const ratingCounts = [5, 4, 3, 2, 1].map(r => ({
+        rating: r,
+        count: reviews.filter(rev => rev.rating === r).length,
+        percentage: reviews.length > 0 ? (reviews.filter(rev => rev.rating === r).length / reviews.length) * 100 : 0
+    }));
+
+    return (
+        <div className="space-y-8">
+            {/* Summary */}
+            <GlassCard className="p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="text-center">
+                        <p className="text-6xl font-bold text-yellow-500 mb-2">{avgRating}</p>
+                        <div className="flex justify-center mb-2">
+                            {[...Array(5)].map((_, i) => (
+                                <Star key={i} className={`w-6 h-6 ${i < Math.round(avgRating) ? 'text-yellow-500 fill-yellow-500' : 'text-white/20'}`} />
+                            ))}
+                        </div>
+                        <p className="text-white/60">Based on {reviews.length} reviews</p>
+                    </div>
+                    <div className="space-y-2">
+                        {ratingCounts.map(({ rating, count, percentage }) => (
+                            <div key={rating} className="flex items-center gap-3">
+                                <span className="text-white/60 w-8">{rating} ★</span>
+                                <Progress value={percentage} className="flex-1 h-2 bg-white/10" />
+                                <span className="text-white/60 w-8">{count}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </GlassCard>
+
+            {/* Write Review */}
+            {user && !showForm && (
+                <AnimatedButton variant="secondary" onClick={() => setShowForm(true)}>
+                    Write a Review
+                </AnimatedButton>
+            )}
+
+            {showForm && (
+                <GlassCard className="p-6">
+                    <h4 className="text-lg font-bold text-white mb-4">Write Your Review</h4>
+                    <div className="mb-4">
+                        <label className="text-white/60 block mb-2">Rating</label>
+                        <div className="flex gap-2">
+                            {[1, 2, 3, 4, 5].map((r) => (
+                                <button key={r} onClick={() => setNewReview({ ...newReview, rating: r })}>
+                                    <Star className={`w-8 h-8 ${r <= newReview.rating ? 'text-yellow-500 fill-yellow-500' : 'text-white/20'}`} />
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="mb-4">
+                        <label className="text-white/60 block mb-2">Your Review</label>
+                        <Textarea
+                            value={newReview.comment}
+                            onChange={(e) => setNewReview({ ...newReview, comment: e.target.value })}
+                            placeholder="Share your experience..."
+                            className="bg-white/5 border-white/10 text-white"
+                            rows={4}
+                        />
+                    </div>
+                    <div className="flex gap-3">
+                        <AnimatedButton onClick={handleSubmit} disabled={createReview.isPending}>
+                            {createReview.isPending ? 'Submitting...' : 'Submit Review'}
+                        </AnimatedButton>
+                        <AnimatedButton variant="secondary" onClick={() => setShowForm(false)}>Cancel</AnimatedButton>
+                    </div>
+                </GlassCard>
+            )}
+
+            {/* Reviews List */}
+            <div className="space-y-4">
+                {reviews.length === 0 ? (
+                    <GlassCard className="p-8 text-center">
+                        <Star className="w-12 h-12 text-white/20 mx-auto mb-4" />
+                        <p className="text-white/60">No reviews yet. Be the first to review!</p>
+                    </GlassCard>
+                ) : (
+                    reviews.map((review, i) => (
+                        <motion.div
+                            key={review.id}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: i * 0.05 }}
+                        >
+                            <GlassCard className="p-6">
+                                <div className="flex items-start gap-4">
+                                    <div className="w-12 h-12 rounded-full bg-yellow-500/20 flex items-center justify-center">
+                                        <User className="w-6 h-6 text-yellow-500" />
+                                    </div>
+                                    <div className="flex-1">
+                                        <div className="flex items-center justify-between mb-2">
+                                            <div>
+                                                <p className="text-white font-medium">{review.customer_name || 'Anonymous'}</p>
+                                                <div className="flex items-center gap-2">
+                                                    <div className="flex">
+                                                        {[...Array(5)].map((_, j) => (
+                                                            <Star key={j} className={`w-4 h-4 ${j < review.rating ? 'text-yellow-500 fill-yellow-500' : 'text-white/20'}`} />
+                                                        ))}
+                                                    </div>
+                                                    <span className="text-white/40 text-sm">
+                                                        {review.created_date && format(new Date(review.created_date), 'MMM d, yyyy')}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <p className="text-white/70">{review.comment}</p>
+                                    </div>
+                                </div>
+                            </GlassCard>
+                        </motion.div>
+                    ))
+                )}
+            </div>
+        </div>
+    );
+}

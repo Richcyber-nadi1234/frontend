@@ -1,0 +1,128 @@
+import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { motion } from 'framer-motion';
+import { Sparkles } from 'lucide-react';
+import ProductCard from './ProductCard';
+
+export default function RecommendationEngine({ brand, currentProductId, onAddToCart }) {
+    const [userEmail, setUserEmail] = useState(null);
+    const [sessionId] = useState(() => localStorage.getItem('session_id') || Math.random().toString(36).slice(2));
+
+    useEffect(() => {
+        localStorage.setItem('session_id', sessionId);
+        const getUser = async () => {
+            try {
+                const user = await base44.auth.me();
+                setUserEmail(user?.email);
+            } catch { }
+        };
+        getUser();
+    }, [sessionId]);
+
+    const { data: activities = [] } = useQuery({
+        queryKey: ['user-activities', userEmail, sessionId],
+        queryFn: async () => {
+            if (userEmail) {
+                return base44.entities.UserActivity.filter({ user_email: userEmail }, '-created_date', 50);
+            }
+            return base44.entities.UserActivity.filter({ session_id: sessionId }, '-created_date', 50);
+        },
+        enabled: true,
+    });
+
+    const { data: allProducts = [] } = useQuery({
+        queryKey: ['all-products-rec', brand],
+        queryFn: () => base44.entities.Product.filter({ brand }, '-created_date', 100),
+    });
+
+    // Track page view
+    useEffect(() => {
+        const trackView = async () => {
+            if (currentProductId) {
+                const product = allProducts.find(p => p.id === currentProductId);
+                await base44.entities.UserActivity.create({
+                    user_email: userEmail || undefined,
+                    session_id: sessionId,
+                    activity_type: 'product_view',
+                    product_id: currentProductId,
+                    product_category: product?.category,
+                    product_brand: brand,
+                    page_url: window.location.href
+                });
+            }
+        };
+        if (allProducts.length > 0) trackView();
+    }, [currentProductId, allProducts, userEmail, sessionId, brand]);
+
+    // Generate recommendations based on activity
+    const recommendations = React.useMemo(() => {
+        if (allProducts.length === 0) return [];
+
+        // Get viewed categories and products
+        const viewedCategories = activities
+            .filter(a => a.activity_type === 'product_view' && a.product_category)
+            .map(a => a.product_category);
+
+        const viewedProductIds = activities
+            .filter(a => a.product_id)
+            .map(a => a.product_id);
+
+        const cartedProductIds = activities
+            .filter(a => a.activity_type === 'add_to_cart')
+            .map(a => a.product_id);
+
+        // Score products
+        const scored = allProducts
+            .filter(p => p.id !== currentProductId && !viewedProductIds.slice(0, 5).includes(p.id))
+            .map(p => {
+                let score = 0;
+
+                // Category match
+                if (viewedCategories.includes(p.category)) score += 3;
+
+                // Featured products get a boost
+                if (p.featured) score += 2;
+
+                // Good ratings
+                if (p.rating >= 4) score += 1;
+
+                // On sale
+                if (p.original_price && p.original_price > p.price) score += 1;
+
+                // Random factor for variety
+                score += Math.random();
+
+                return { ...p, score };
+            })
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 4);
+
+        return scored;
+    }, [allProducts, activities, currentProductId]);
+
+    if (recommendations.length === 0) return null;
+
+    return (
+        <div className= "mt-16" >
+        <div className="flex items-center gap-2 mb-6" >
+            <Sparkles className="w-5 h-5 text-yellow-500" />
+                <h3 className="text-xl font-bold text-white" > Recommended For You </h3>
+                    </div>
+                    < div className = "grid grid-cols-2 md:grid-cols-4 gap-4" >
+                    {
+                        recommendations.map((product, i) => (
+                            <motion.div
+            key= { product.id }
+            initial = {{ opacity: 0, y: 20 }}
+    animate = {{ opacity: 1, y: 0 }
+}
+transition = {{ delay: i * 0.1 }}
+          >
+    <ProductCard product={ product } onAddToCart = { onAddToCart } delay = { 0} />
+        </motion.div>
+        ))}
+</div>
+    </div>
+  );
+}

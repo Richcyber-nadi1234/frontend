@@ -1,0 +1,61 @@
+import React from 'react';
+import { motion, useMotionValue, useTransform, animate } from 'framer-motion';
+import { useEffect, useRef } from 'react';
+
+function AnimatedCounter({ value, suffix = '' }) {
+    const count = useMotionValue(0);
+    const rounded = useTransform(count, Math.round);
+    const ref = useRef(null);
+    const [displayValue, setDisplayValue] = React.useState(0);
+
+    useEffect(() => {
+        const controls = animate(count, value, { duration: 2 });
+        const unsubscribe = rounded.on('change', (v) => setDisplayValue(v));
+        return () => {
+            controls.stop();
+            unsubscribe();
+        };
+    }, [value]);
+
+    return (
+        <span ref={ref}>
+            {displayValue.toLocaleString()}{suffix}
+        </span>
+    );
+}
+
+export default function StatsSection() {
+    const stats = [
+        { value: 5000, suffix: '+', label: 'Happy Customers' },
+        { value: 12000, suffix: '+', label: 'Sneakers Cleaned' },
+        { value: 8500, suffix: '+', label: 'Hairstyles Done' },
+        { value: 99, suffix: '%', label: 'Satisfaction Rate' },
+    ];
+
+    return (
+        <section className="py-20 relative overflow-hidden">
+            {/* Background */}
+            <div className="absolute inset-0 bg-gradient-to-r from-yellow-500/10 via-purple-500/10 to-blue-500/10" />
+
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+                    {stats.map((stat, i) => (
+                        <motion.div
+                            key={i}
+                            initial={{ opacity: 0, y: 30 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ delay: i * 0.1 }}
+                            className="text-center"
+                        >
+                            <div className="text-4xl md:text-5xl lg:text-6xl font-black text-yellow-500 mb-2">
+                                <AnimatedCounter value={stat.value} suffix={stat.suffix} />
+                            </div>
+                            <p className="text-white/60 font-medium">{stat.label}</p>
+                        </motion.div>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}

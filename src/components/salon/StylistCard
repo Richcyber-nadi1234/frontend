@@ -1,0 +1,92 @@
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { motion } from 'framer-motion';
+import { Star, Calendar } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import GlassCard from '../ui/GlassCard';
+import AnimatedButton from '../ui/AnimatedButton';
+import { Badge } from '@/components/ui/badge';
+
+export default function StylistCard({ stylist, delay = 0 }) {
+  // Fetch reviews for this stylist
+  const { data: reviews = [] } = useQuery({
+    queryKey: ['stylist-reviews', stylist.id],
+    queryFn: () => base44.entities.Review.filter({ reference_id: stylist.id, type: 'staff' }, '-created_date', 100),
+    enabled: !!stylist.id,
+  });
+
+  // Calculate average rating from reviews
+  const avgRating = reviews.length > 0
+    ? reviews.reduce((sum, r) => sum + (r.rating || 0), 0) / reviews.length
+    : stylist.rating || 0;
+
+  const reviewCount = reviews.length || stylist.reviews_count || 0;
+
+  return (
+    <GlassCard delay= { delay } className = "group text-center" >
+      <div className="p-6" >
+        {/* Avatar */ }
+        < div className = "relative w-32 h-32 mx-auto mb-4" >
+          <div className="absolute inset-0 bg-gradient-to-br from-yellow-500 to-orange-500 rounded-full animate-pulse opacity-50" />
+            <img
+            src={ stylist.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(stylist.name)}&background=eab308&color=000&size=128` }
+  alt = { stylist.name }
+  className = "relative w-full h-full object-cover rounded-full border-4 border-yellow-500/30"
+    />
+  {
+    stylist.available && (
+      <span className="absolute bottom-2 right-2 w-4 h-4 bg-green-500 rounded-full border-2 border-zinc-900" />
+          )
+  }
+    </div>
+
+  {/* Info */ }
+  <h3 className="text-white font-bold text-xl mb-1" > { stylist.name } </h3>
+    < p className = "text-yellow-400 text-sm mb-3 capitalize" > { stylist.role } </p>
+
+  {/* Rating */ }
+  <div className="flex items-center justify-center gap-1 mb-4" >
+    {
+      [...Array(5)].map((_, i) => (
+        <Star
+              key= { i }
+              className = {`w-4 h-4 ${i < Math.round(avgRating) ? 'text-yellow-500 fill-yellow-500' : 'text-white/20'}`}
+    />
+          ))
+}
+<span className="text-white/50 text-sm ml-2" >
+  { avgRating > 0 ? avgRating.toFixed(1) : '0'} ({ reviewCount })
+    </span>
+    </div>
+
+{/* Specialties */ }
+{
+  stylist.specialties?.length > 0 && (
+    <div className="flex flex-wrap justify-center gap-2 mb-6" >
+    {
+      stylist.specialties.slice(0, 3).map((specialty, i) => (
+        <Badge
+                key= { i }
+                className = "bg-yellow-500/20 text-yellow-300 border border-yellow-500/30"
+        >
+        { specialty }
+        </Badge>
+      ))
+    }
+      </div>
+        )
+}
+
+{/* Book Button */ }
+<Link to={ createPageUrl(`SalonBooking?stylist=${stylist.id}`) }>
+  <AnimatedButton className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 text-black" >
+    <Calendar className="w-4 h-4" />
+      Book Appointment
+        </AnimatedButton>
+        </Link>
+        </div>
+        </GlassCard>
+  );
+}

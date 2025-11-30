@@ -1,0 +1,41 @@
+{
+    "name": "UserActivity",
+    "type": "object",
+    "properties": {
+        "user_email": {
+            "type": "string"
+        },
+        "session_id": {
+            "type": "string"
+        },
+        "activity_type": {
+            "type": "string",
+            "enum": [
+                "page_view",
+                "product_view",
+                "add_to_cart",
+                "purchase",
+                "search"
+            ],
+            "description": "Type of activity"
+        },
+        "product_id": {
+            "type": "string"
+        },
+        "product_category": {
+            "type": "string"
+        },
+        "product_brand": {
+            "type": "string"
+        },
+        "search_term": {
+            "type": "string"
+        },
+        "page_url": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "activity_type"
+    ]
+}

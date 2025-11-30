@@ -1,0 +1,143 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Package, CheckCircle, Truck, MapPin, Clock, Box } from 'lucide-react';
+import { format } from 'date-fns';
+import GlassCard from '@/components/ui/GlassCard';
+
+const trackingSteps = [
+    { status: 'pending', label: 'Order Placed', icon: Clock, description: 'Your order has been received' },
+    { status: 'confirmed', label: 'Confirmed', icon: CheckCircle, description: 'Order confirmed by seller' },
+    { status: 'processing', label: 'Processing', icon: Box, description: 'Preparing your order' },
+    { status: 'ready', label: 'Ready', icon: Package, description: 'Ready for pickup/shipping' },
+    { status: 'shipped', label: 'Shipped', icon: Truck, description: 'On the way to you' },
+    { status: 'delivered', label: 'Delivered', icon: MapPin, description: 'Delivered successfully' },
+];
+
+export default function OrderTracking({ order }) {
+    const currentStepIndex = trackingSteps.findIndex(s => s.status === order.status);
+    const isCancelled = order.status === 'cancelled';
+
+    // Mock tracking info
+    const trackingInfo = order.tracking_number ? {
+        carrier: order.carrier || 'Ghana Post',
+        trackingNumber: order.tracking_number,
+        estimatedDelivery: order.estimated_delivery,
+        currentLocation: order.current_location || 'Accra Distribution Center',
+        lastUpdate: order.tracking_updated || order.updated_date
+    } : null;
+
+    if (isCancelled) {
+        return (
+            <GlassCard className="p-6">
+                <div className="text-center py-8">
+                    <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto mb-4">
+                        <Package className="w-8 h-8 text-red-400" />
+                    </div>
+                    <h3 className="text-xl font-bold text-white mb-2">Order Cancelled</h3>
+                    <p className="text-white/60">This order has been cancelled</p>
+                </div>
+            </GlassCard>
+        );
+    }
+
+    return (
+        <GlassCard className="p-6">
+            <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                <Truck className="w-5 h-5 text-yellow-500" />
+                Order Tracking
+            </h3>
+
+            {/* Progress Timeline */}
+            <div className="relative mb-8">
+                <div className="absolute top-6 left-6 right-6 h-1 bg-white/10 rounded">
+                    <motion.div
+                        className="h-full bg-yellow-500 rounded"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${(currentStepIndex / (trackingSteps.length - 1)) * 100}%` }}
+                        transition={{ duration: 0.8, ease: 'easeOut' }}
+                    />
+                </div>
+
+                <div className="relative flex justify-between">
+                    {trackingSteps.map((step, i) => {
+                        const isCompleted = i <= currentStepIndex;
+                        const isCurrent = i === currentStepIndex;
+                        const Icon = step.icon;
+
+                        return (
+                            <div key={step.status} className="flex flex-col items-center">
+                                <motion.div
+                                    initial={{ scale: 0.8, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    transition={{ delay: i * 0.1 }}
+                                    className={`w-12 h-12 rounded-full flex items-center justify-center z-10 ${isCompleted
+                                            ? 'bg-yellow-500 text-black'
+                                            : 'bg-zinc-800 text-white/40 border border-white/10'
+                                        } ${isCurrent ? 'ring-4 ring-yellow-500/30' : ''}`}
+                                >
+                                    <Icon className="w-5 h-5" />
+                                </motion.div>
+                                <p className={`mt-2 text-xs font-medium ${isCompleted ? 'text-yellow-500' : 'text-white/40'}`}>
+                                    {step.label}
+                                </p>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* Current Status */}
+            <div className="bg-white/5 rounded-xl p-4 mb-6">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-yellow-500/20 flex items-center justify-center">
+                        {React.createElement(trackingSteps[currentStepIndex]?.icon || Package, { className: 'w-5 h-5 text-yellow-500' })}
+                    </div>
+                    <div>
+                        <p className="text-white font-medium">{trackingSteps[currentStepIndex]?.label}</p>
+                        <p className="text-white/60 text-sm">{trackingSteps[currentStepIndex]?.description}</p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Tracking Details */}
+            {trackingInfo && (
+                <div className="space-y-3">
+                    <div className="flex justify-between py-2 border-b border-white/10">
+                        <span className="text-white/60">Carrier</span>
+                        <span className="text-white font-medium">{trackingInfo.carrier}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-white/10">
+                        <span className="text-white/60">Tracking Number</span>
+                        <span className="text-yellow-500 font-mono">{trackingInfo.trackingNumber}</span>
+                    </div>
+                    {trackingInfo.currentLocation && (
+                        <div className="flex justify-between py-2 border-b border-white/10">
+                            <span className="text-white/60">Current Location</span>
+                            <span className="text-white font-medium">{trackingInfo.currentLocation}</span>
+                        </div>
+                    )}
+                    {trackingInfo.estimatedDelivery && (
+                        <div className="flex justify-between py-2 border-b border-white/10">
+                            <span className="text-white/60">Estimated Delivery</span>
+                            <span className="text-green-400 font-medium">
+                                {format(new Date(trackingInfo.estimatedDelivery), 'MMM d, yyyy')}
+                            </span>
+                        </div>
+                    )}
+                    {trackingInfo.lastUpdate && (
+                        <div className="flex justify-between py-2">
+                            <span className="text-white/60">Last Update</span>
+                            <span className="text-white/60 text-sm">
+                                {format(new Date(trackingInfo.lastUpdate), 'MMM d, h:mm a')}
+                            </span>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {!trackingInfo && order.status === 'shipped' && (
+                <p className="text-white/60 text-sm text-center">Tracking information will be updated soon</p>
+            )}
+        </GlassCard>
+    );
+}

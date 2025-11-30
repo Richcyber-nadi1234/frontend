@@ -1,0 +1,56 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Sparkles, Scissors, Shirt } from 'lucide-react';
+
+const brandConfig = {
+    sneaker_studio: {
+        name: 'Resh Sneaker Studio',
+        shortName: 'Sneaker Studio',
+        icon: Sparkles,
+        gradient: 'from-yellow-500 to-orange-500'
+    },
+    afrostyle_salon: {
+        name: 'AfroStyle Unisex Salon',
+        shortName: 'AfroStyle',
+        icon: Scissors,
+        gradient: 'from-purple-500 to-pink-500'
+    },
+    urbanwear: {
+        name: 'UrbanWear Boutique',
+        shortName: 'UrbanWear',
+        icon: Shirt,
+        gradient: 'from-blue-500 to-cyan-500'
+    }
+};
+
+export default function BrandLogo({ brand, size = 'default', showText = true }) {
+    const config = brandConfig[brand] || brandConfig.sneaker_studio;
+    const Icon = config.icon;
+
+    const sizes = {
+        sm: { icon: 'w-5 h-5', text: 'text-lg' },
+        default: { icon: 'w-6 h-6', text: 'text-xl' },
+        lg: { icon: 'w-8 h-8', text: 'text-2xl' }
+    };
+
+    return (
+        <motion.div 
+      className= "flex items-center gap-2"
+    whileHover = {{ scale: 1.02 }
+}
+    >
+    <div className={ `p-2 rounded-xl bg-gradient-to-br ${config.gradient}` }>
+        <Icon className={ `${sizes[size].icon} text-white` } />
+            </div>
+{
+    showText && (
+        <span className={ `font-bold text-white ${sizes[size].text}` }>
+            { config.shortName }
+            </span>
+      )
+}
+</motion.div>
+  );
+}
+
+export { brandConfig };

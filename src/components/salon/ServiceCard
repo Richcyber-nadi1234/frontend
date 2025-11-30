@@ -1,0 +1,51 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Clock, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import GlassCard from '../ui/GlassCard';
+import AnimatedButton from '../ui/AnimatedButton';
+
+export default function ServiceCard({ service, delay = 0 }) {
+    return (
+        <GlassCard delay={delay} className="group overflow-hidden">
+            <div className="relative h-48 overflow-hidden">
+                <img
+                    src={service.image || 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=400'}
+                    alt={service.name}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                {service.popular && (
+                    <span className="absolute top-4 right-4 bg-yellow-500 text-black text-xs font-bold px-3 py-1 rounded-full">
+                        POPULAR
+                    </span>
+                )}
+                <div className="absolute bottom-4 left-4">
+                    <span className="text-yellow-400 text-sm font-medium">{service.category}</span>
+                </div>
+            </div>
+
+            <div className="p-5">
+                <h3 className="text-white font-bold text-xl mb-2">{service.name}</h3>
+                <p className="text-white/60 text-sm mb-4 line-clamp-2">{service.description}</p>
+
+                <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-4">
+                        <span className="flex items-center gap-1 text-white/60">
+                            <Clock className="w-4 h-4 text-yellow-400" />
+                            {service.duration} min
+                        </span>
+                    </div>
+                    <span className="text-2xl font-bold text-yellow-400">₵{service.price}</span>
+                </div>
+
+                <Link to={createPageUrl(`SalonBooking?service=${service.id}`)}>
+                    <AnimatedButton className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 text-black">
+                        Book Now
+                    </AnimatedButton>
+                </Link>
+            </div>
+        </GlassCard>
+    );
+}

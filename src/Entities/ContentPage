@@ -1,0 +1,61 @@
+{
+    "name": "ContentPage",
+    "type": "object",
+    "properties": {
+        "title": {
+            "type": "string",
+            "description": "Page title"
+        },
+        "slug": {
+            "type": "string",
+            "description": "URL slug (e.g., about-us, contact, faq)"
+        },
+        "type": {
+            "type": "string",
+            "enum": [
+                "page",
+                "blog"
+            ],
+            "default": "page",
+            "description": "Content type"
+        },
+        "content": {
+            "type": "string",
+            "description": "Rich text HTML content"
+        },
+        "excerpt": {
+            "type": "string",
+            "description": "Short summary for blog posts"
+        },
+        "featured_image": {
+            "type": "string",
+            "description": "Featured image URL"
+        },
+        "status": {
+            "type": "string",
+            "enum": [
+                "draft",
+                "published"
+            ],
+            "default": "draft"
+        },
+        "meta_title": {
+            "type": "string",
+            "description": "SEO meta title"
+        },
+        "meta_description": {
+            "type": "string",
+            "description": "SEO meta description"
+        },
+        "order": {
+            "type": "number",
+            "default": 0,
+            "description": "Display order"
+        }
+    },
+    "required": [
+        "title",
+        "slug",
+        "type"
+    ]
+}

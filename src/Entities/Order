@@ -1,0 +1,125 @@
+{
+    "name": "Order",
+    "type": "object",
+    "properties": {
+        "customer_email": {
+            "type": "string"
+        },
+        "customer_name": {
+            "type": "string"
+        },
+        "customer_phone": {
+            "type": "string"
+        },
+        "brand": {
+            "type": "string",
+            "enum": [
+                "sneaker_studio",
+                "urbanwear"
+            ]
+        },
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "product_id": {
+                        "type": "string"
+                    },
+                    "product_name": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number"
+                    },
+                    "size": {
+                        "type": "string"
+                    },
+                    "color": {
+                        "type": "string"
+                    },
+                    "price": {
+                        "type": "number"
+                    }
+                }
+            }
+        },
+        "subtotal": {
+            "type": "number"
+        },
+        "delivery_fee": {
+            "type": "number"
+        },
+        "total": {
+            "type": "number"
+        },
+        "status": {
+            "type": "string",
+            "enum": [
+                "pending",
+                "confirmed",
+                "processing",
+                "ready",
+                "shipped",
+                "delivered",
+                "cancelled"
+            ],
+            "default": "pending"
+        },
+        "delivery_option": {
+            "type": "string",
+            "enum": [
+                "delivery",
+                "pickup"
+            ]
+        },
+        "delivery_address": {
+            "type": "string"
+        },
+        "payment_method": {
+            "type": "string",
+            "enum": [
+                "momo",
+                "card",
+                "cash"
+            ]
+        },
+        "payment_status": {
+            "type": "string",
+            "enum": [
+                "pending",
+                "paid",
+                "failed"
+            ],
+            "default": "pending"
+        },
+        "tracking_number": {
+            "type": "string",
+            "description": "Shipping tracking number"
+        },
+        "carrier": {
+            "type": "string",
+            "description": "Shipping carrier name"
+        },
+        "current_location": {
+            "type": "string",
+            "description": "Current package location"
+        },
+        "estimated_delivery": {
+            "type": "string",
+            "format": "date",
+            "description": "Estimated delivery date"
+        },
+        "tracking_updated": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last tracking update time"
+        }
+    },
+    "required": [
+        "customer_email",
+        "brand",
+        "items",
+        "total"
+    ]
+}

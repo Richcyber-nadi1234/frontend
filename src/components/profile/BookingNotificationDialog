@@ -1,0 +1,272 @@
+import React, { useState, useMemo } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { motion } from 'framer-motion';
+import { format, addDays, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isToday, isPast, startOfWeek, endOfWeek } from 'date-fns';
+import { Calendar, Clock, User, ChevronLeft, ChevronRight, Edit, AlertCircle } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import AnimatedButton from '@/components/ui/AnimatedButton';
+import { toast } from 'sonner';
+
+const timeSlots = [
+  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+  '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
+  '15:00', '15:30', '16:00', '16:30', '17:00', '17:30'
+];
+
+export default function BookingModificationDialog({ booking, open, onOpenChange, userEmail }) {
+  const queryClient = useQueryClient();
+  const [step, setStep] = useState(1);
+  const [selectedStylist, setSelectedStylist] = useState(booking?.staff_id || '');
+  const [selectedDate, setSelectedDate] = useState(booking?.date || '');
+  const [selectedTime, setSelectedTime] = useState(booking?.time_slot || '');
+  const [modificationReason, setModificationReason] = useState('');
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+
+  const { data: stylists = [] } = useQuery({
+    queryKey: ['salon-stylists'],
+    queryFn: () => base44.entities.Staff.filter({ brand: booking?.brand, available: true }, '-rating', 100),
+    enabled: open,
+  });
+
+  const { data: existingBookings = [] } = useQuery({
+    queryKey: ['salon-bookings', selectedDate, selectedStylist],
+    queryFn: () => base44.entities.Booking.filter({
+      brand: booking?.brand,
+      date: selectedDate,
+      staff_id: selectedStylist
+    }),
+    enabled: !!selectedDate && !!selectedStylist,
+  });
+
+  const modifyMutation = useMutation({
+    mutationFn: async () => {
+      // Create modification request
+      await base44.entities.Booking.update(booking.id, {
+        modification_requested: true,
+        modification_request: {
+          new_staff_id: selectedStylist,
+          new_staff_name: stylists.find(s => s.id === selectedStylist)?.name,
+          new_date: selectedDate,
+          new_time_slot: selectedTime,
+          reason: modificationReason,
+          requested_at: new Date().toISOString(),
+          status: 'pending'
+        }
+      });
+
+      // Send notification email
+      await base44.integrations.Core.SendEmail({
+        to: booking.customer_email,
+        subject: 'Booking Modification Request Submitted - AfroStyle Salon',
+        body: `Hi ${booking.customer_name},\n\nYour request to modify your booking has been submitted and is pending admin approval.\n\nOriginal: ${booking.date} at ${booking.time_slot}\nRequested: ${selectedDate} at ${selectedTime}\n\nWe'll notify you once your request is reviewed.\n\nBest,\nAfroStyle Salon Team`
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['my-bookings']);
+      onOpenChange(false);
+      toast.success('Modification request submitted for admin approval');
+    },
+  });
+
+  const bookedSlots = existingBookings
+    .filter(b => b.id !== booking?.id)
+    .map(b => b.time_slot);
+
+  const days = useMemo(() => {
+    const start = startOfWeek(startOfMonth(currentMonth));
+    const end = endOfWeek(endOfMonth(currentMonth));
+    return eachDayOfInterval({ start, end });
+  }, [currentMonth]);
+
+  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  const hasChanges = selectedStylist !== booking?.staff_id ||
+    selectedDate !== booking?.date ||
+    selectedTime !== booking?.time_slot;
+
+  if (!booking) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="bg-zinc-900 border-white/10 text-white max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Edit className="w-5 h-5 text-yellow-500" />
+            Modify Booking
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="py-4">
+          {/* Current Booking Info */}
+          <div className="bg-white/5 rounded-xl p-4 mb-6">
+            <p className="text-white/60 text-sm mb-2">Current Booking</p>
+            <div className="flex items-center gap-4">
+              <Badge className="bg-yellow-500/20 text-yellow-400">{booking.service_name}</Badge>
+              <span className="text-white">{booking.date} at {booking.time_slot}</span>
+              <span className="text-white/60">with {booking.staff_name}</span>
+            </div>
+          </div>
+
+          {/* Warning */}
+          <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-yellow-500 font-medium">Modification requires admin approval</p>
+              <p className="text-white/60 text-sm">Your request will be reviewed and you'll be notified once approved.</p>
+            </div>
+          </div>
+
+          {step === 1 && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <Label className="text-white mb-3 block">Select New Stylist (Optional)</Label>
+              <div className="grid grid-cols-2 gap-3 mb-6">
+                {stylists.map((stylist) => (
+                  <button
+                    key={stylist.id}
+                    onClick={() => setSelectedStylist(stylist.id)}
+                    className={`p-4 rounded-xl border transition-all text-left ${selectedStylist === stylist.id
+                        ? 'border-yellow-500 bg-yellow-500/10'
+                        : 'border-white/10 hover:border-white/30'
+                      }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={stylist.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(stylist.name)}&background=eab308&color=000&size=40`}
+                        alt={stylist.name}
+                        className="w-10 h-10 rounded-full object-cover"
+                      />
+                      <div>
+                        <p className="text-white font-medium">{stylist.name}</p>
+                        <p className="text-white/60 text-sm capitalize">{stylist.role}</p>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+              <AnimatedButton onClick={() => setStep(2)} className="w-full">
+                Continue to Date Selection
+              </AnimatedButton>
+            </motion.div>
+          )}
+
+          {step === 2 && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Calendar */}
+                <div className="bg-white/5 rounded-xl p-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <button
+                      onClick={() => setCurrentMonth(prev => addDays(startOfMonth(prev), -1))}
+                      className="p-2 text-white/60 hover:text-white hover:bg-white/10 rounded-lg"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <h3 className="text-white font-bold">{format(currentMonth, 'MMMM yyyy')}</h3>
+                    <button
+                      onClick={() => setCurrentMonth(prev => addDays(endOfMonth(prev), 1))}
+                      className="p-2 text-white/60 hover:text-white hover:bg-white/10 rounded-lg"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1 mb-2">
+                    {weekDays.map(day => (
+                      <div key={day} className="text-center text-white/40 text-xs py-2">{day}</div>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1">
+                    {days.map((day) => {
+                      const dateStr = format(day, 'yyyy-MM-dd');
+                      const isSelected = selectedDate === dateStr;
+                      const isCurrentMonth = isSameMonth(day, currentMonth);
+                      const isPastDay = isPast(day) && !isToday(day);
+
+                      return (
+                        <button
+                          key={dateStr}
+                          onClick={() => !isPastDay && isCurrentMonth && setSelectedDate(dateStr)}
+                          disabled={isPastDay || !isCurrentMonth}
+                          className={`
+                            aspect-square rounded-lg text-sm font-medium transition-all flex items-center justify-center
+                            ${isSelected ? 'bg-yellow-500 text-black' : ''}
+                            ${!isSelected && isCurrentMonth && !isPastDay ? 'text-white hover:bg-white/10' : ''}
+                            ${!isCurrentMonth ? 'text-white/20' : ''}
+                            ${isPastDay ? 'text-white/20 cursor-not-allowed' : ''}
+                          `}
+                        >
+                          {format(day, 'd')}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Time Slots */}
+                <div>
+                  <Label className="text-white mb-3 block">Select New Time</Label>
+                  {selectedDate ? (
+                    <div className="grid grid-cols-3 gap-2">
+                      {timeSlots.map((slot) => {
+                        const isBooked = bookedSlots.includes(slot);
+                        return (
+                          <button
+                            key={slot}
+                            onClick={() => !isBooked && setSelectedTime(slot)}
+                            disabled={isBooked}
+                            className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${selectedTime === slot
+                                ? 'bg-yellow-500 text-black'
+                                : isBooked
+                                  ? 'bg-white/5 text-white/20 cursor-not-allowed'
+                                  : 'bg-white/5 text-white/70 hover:bg-white/10'
+                              }`}
+                          >
+                            {slot}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="bg-white/5 rounded-xl p-6 text-center">
+                      <Calendar className="w-10 h-10 text-white/20 mx-auto mb-2" />
+                      <p className="text-white/60 text-sm">Select a date first</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <Label className="text-white mb-2 block">Reason for modification (optional)</Label>
+                <Textarea
+                  value={modificationReason}
+                  onChange={(e) => setModificationReason(e.target.value)}
+                  placeholder="Let us know why you need to change your booking..."
+                  className="bg-white/5 border-white/10 text-white"
+                  rows={3}
+                />
+              </div>
+
+              <div className="flex gap-3 mt-6">
+                <AnimatedButton variant="secondary" onClick={() => setStep(1)} className="flex-1">
+                  Back
+                </AnimatedButton>
+                <AnimatedButton
+                  onClick={() => modifyMutation.mutate()}
+                  disabled={!hasChanges || !selectedDate || !selectedTime || modifyMutation.isPending}
+                  className="flex-1"
+                >
+                  {modifyMutation.isPending ? 'Submitting...' : 'Submit Request'}
+                </AnimatedButton>
+              </div>
+            </motion.div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

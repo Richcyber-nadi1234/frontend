@@ -1,0 +1,30 @@
+{
+    "name": "Wishlist",
+    "type": "object",
+    "properties": {
+        "user_email": {
+            "type": "string",
+            "description": "Email of the user"
+        },
+        "product_id": {
+            "type": "string",
+            "description": "ID of the saved product"
+        },
+        "product_name": {
+            "type": "string"
+        },
+        "product_image": {
+            "type": "string"
+        },
+        "product_price": {
+            "type": "number"
+        },
+        "product_brand": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "user_email",
+        "product_id"
+    ]
+}

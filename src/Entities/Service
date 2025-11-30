@@ -1,0 +1,47 @@
+{
+    "name": "Service",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string",
+            "description": "Service name"
+        },
+        "brand": {
+            "type": "string",
+            "enum": [
+                "sneaker_studio",
+                "afrostyle_salon"
+            ],
+            "description": "Which brand offers this service"
+        },
+        "category": {
+            "type": "string",
+            "description": "Service category"
+        },
+        "description": {
+            "type": "string"
+        },
+        "price": {
+            "type": "number",
+            "description": "Price in GHS"
+        },
+        "duration": {
+            "type": "number",
+            "description": "Duration in minutes"
+        },
+        "image": {
+            "type": "string",
+            "description": "Service image URL"
+        },
+        "popular": {
+            "type": "boolean",
+            "default": false
+        }
+    },
+    "required": [
+        "name",
+        "brand",
+        "price",
+        "duration"
+    ]
+}

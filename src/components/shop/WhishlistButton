@@ -1,0 +1,89 @@
+import React, { useState, useEffect } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Heart } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+
+export default function WishlistButton({ product, size = 'default' }) {
+    const queryClient = useQueryClient();
+    const [userEmail, setUserEmail] = useState(null);
+
+    useEffect(() => {
+        const getUser = async () => {
+            try {
+                const user = await base44.auth.me();
+                setUserEmail(user?.email);
+            } catch { }
+        };
+        getUser();
+    }, []);
+
+    const { data: wishlistItems = [] } = useQuery({
+        queryKey: ['wishlist', userEmail],
+        queryFn: () => base44.entities.Wishlist.filter({ user_email: userEmail }, '-created_date', 100),
+        enabled: !!userEmail,
+    });
+
+    const isInWishlist = wishlistItems.some(w => w.product_id === product.id);
+
+    const addMutation = useMutation({
+        mutationFn: () => base44.entities.Wishlist.create({
+            user_email: userEmail,
+            product_id: product.id,
+            product_name: product.name,
+            product_image: product.images?.[0],
+            product_price: product.price,
+            product_brand: product.brand
+        }),
+        onSuccess: () => {
+            queryClient.invalidateQueries(['wishlist']);
+            toast.success('Added to wishlist');
+        }
+    });
+
+    const removeMutation = useMutation({
+        mutationFn: async () => {
+            const item = wishlistItems.find(w => w.product_id === product.id);
+            if (item) await base44.entities.Wishlist.delete(item.id);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries(['wishlist']);
+            toast.success('Removed from wishlist');
+        }
+    });
+
+    const handleClick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (!userEmail) {
+            toast.error('Please log in to save items');
+            return;
+        }
+
+        if (isInWishlist) {
+            removeMutation.mutate();
+        } else {
+            addMutation.mutate();
+        }
+    };
+
+    const sizeClasses = size === 'large'
+        ? 'w-12 h-12'
+        : 'w-8 h-8';
+
+    return (
+        <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            onClick={handleClick}
+            className={`${sizeClasses} rounded-full flex items-center justify-center transition-colors ${isInWishlist
+                    ? 'bg-red-500 text-white'
+                    : 'bg-white/10 text-white/60 hover:bg-white/20 hover:text-white'
+                }`}
+        >
+            <Heart className={`${size === 'large' ? 'w-6 h-6' : 'w-4 h-4'} ${isInWishlist ? 'fill-current' : ''}`} />
+        </motion.button>
+    );
+}

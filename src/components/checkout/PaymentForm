@@ -1,0 +1,251 @@
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { CreditCard, Building2, Smartphone, Lock, CheckCircle } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import GlassCard from '@/components/ui/GlassCard';
+import AnimatedButton from '@/components/ui/AnimatedButton';
+
+export default function PaymentForm({ total, onPaymentComplete, isProcessing }) {
+    const [paymentMethod, setPaymentMethod] = useState('card');
+    const [cardData, setCardData] = useState({
+        number: '',
+        name: '',
+        expiry: '',
+        cvv: ''
+    });
+    const [bankData, setBankData] = useState({
+        bank: '',
+        accountNumber: '',
+        accountName: ''
+    });
+    const [momoData, setMomoData] = useState({
+        provider: 'mtn',
+        phone: ''
+    });
+
+    const formatCardNumber = (value) => {
+        const v = value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+        const matches = v.match(/\d{4,16}/g);
+        const match = (matches && matches[0]) || '';
+        const parts = [];
+        for (let i = 0, len = match.length; i < len; i += 4) {
+            parts.push(match.substring(i, i + 4));
+        }
+        if (parts.length) {
+            return parts.join(' ');
+        } else {
+            return value;
+        }
+    };
+
+    const formatExpiry = (value) => {
+        const v = value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+        if (v.length >= 2) {
+            return v.substring(0, 2) + '/' + v.substring(2, 4);
+        }
+        return v;
+    };
+
+    const handleSubmit = () => {
+        const paymentDetails = paymentMethod === 'card' ? cardData : paymentMethod === 'bank' ? bankData : momoData;
+        onPaymentComplete({ method: paymentMethod, details: paymentDetails });
+    };
+
+    const isValid = () => {
+        if (paymentMethod === 'card') {
+            return cardData.number.replace(/\s/g, '').length >= 16 && cardData.name && cardData.expiry.length >= 5 && cardData.cvv.length >= 3;
+        }
+        if (paymentMethod === 'bank') {
+            return bankData.bank && bankData.accountNumber && bankData.accountName;
+        }
+        if (paymentMethod === 'momo') {
+            return momoData.phone.length >= 10;
+        }
+        return false;
+    };
+
+    return (
+        <div className="space-y-6">
+            {/* Payment Method Selection */}
+            <div>
+                <Label className="text-white mb-4 block">Select Payment Method</Label>
+                <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <label className={`flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all border ${paymentMethod === 'card' ? 'bg-yellow-500/10 border-yellow-500' : 'bg-white/5 border-white/10 hover:border-white/30'
+                        }`}>
+                        <RadioGroupItem value="card" className="text-yellow-500" />
+                        <CreditCard className="w-5 h-5 text-yellow-500" />
+                        <span className="text-white font-medium">Card</span>
+                    </label>
+                    <label className={`flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all border ${paymentMethod === 'bank' ? 'bg-yellow-500/10 border-yellow-500' : 'bg-white/5 border-white/10 hover:border-white/30'
+                        }`}>
+                        <RadioGroupItem value="bank" className="text-yellow-500" />
+                        <Building2 className="w-5 h-5 text-yellow-500" />
+                        <span className="text-white font-medium">Bank Transfer</span>
+                    </label>
+                    <label className={`flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all border ${paymentMethod === 'momo' ? 'bg-yellow-500/10 border-yellow-500' : 'bg-white/5 border-white/10 hover:border-white/30'
+                        }`}>
+                        <RadioGroupItem value="momo" className="text-yellow-500" />
+                        <Smartphone className="w-5 h-5 text-yellow-500" />
+                        <span className="text-white font-medium">Mobile Money</span>
+                    </label>
+                </RadioGroup>
+            </div>
+
+            {/* Card Payment Form */}
+            {paymentMethod === 'card' && (
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="space-y-4"
+                >
+                    <div>
+                        <Label className="text-white">Card Number</Label>
+                        <div className="relative mt-2">
+                            <Input
+                                value={cardData.number}
+                                onChange={(e) => setCardData({ ...cardData, number: formatCardNumber(e.target.value) })}
+                                className="bg-white/5 border-white/10 text-white pl-12"
+                                placeholder="1234 5678 9012 3456"
+                                maxLength={19}
+                            />
+                            <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
+                        </div>
+                    </div>
+                    <div>
+                        <Label className="text-white">Cardholder Name</Label>
+                        <Input
+                            value={cardData.name}
+                            onChange={(e) => setCardData({ ...cardData, name: e.target.value })}
+                            className="mt-2 bg-white/5 border-white/10 text-white"
+                            placeholder="JOHN DOE"
+                        />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <Label className="text-white">Expiry Date</Label>
+                            <Input
+                                value={cardData.expiry}
+                                onChange={(e) => setCardData({ ...cardData, expiry: formatExpiry(e.target.value) })}
+                                className="mt-2 bg-white/5 border-white/10 text-white"
+                                placeholder="MM/YY"
+                                maxLength={5}
+                            />
+                        </div>
+                        <div>
+                            <Label className="text-white">CVV</Label>
+                            <Input
+                                value={cardData.cvv}
+                                onChange={(e) => setCardData({ ...cardData, cvv: e.target.value.replace(/\D/g, '') })}
+                                className="mt-2 bg-white/5 border-white/10 text-white"
+                                placeholder="123"
+                                maxLength={4}
+                                type="password"
+                            />
+                        </div>
+                    </div>
+                </motion.div>
+            )}
+
+            {/* Bank Transfer Form */}
+            {paymentMethod === 'bank' && (
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="space-y-4"
+                >
+                    <div>
+                        <Label className="text-white">Bank Name</Label>
+                        <Input
+                            value={bankData.bank}
+                            onChange={(e) => setBankData({ ...bankData, bank: e.target.value })}
+                            className="mt-2 bg-white/5 border-white/10 text-white"
+                            placeholder="Select your bank"
+                        />
+                    </div>
+                    <div>
+                        <Label className="text-white">Account Number</Label>
+                        <Input
+                            value={bankData.accountNumber}
+                            onChange={(e) => setBankData({ ...bankData, accountNumber: e.target.value.replace(/\D/g, '') })}
+                            className="mt-2 bg-white/5 border-white/10 text-white"
+                            placeholder="0123456789"
+                        />
+                    </div>
+                    <div>
+                        <Label className="text-white">Account Name</Label>
+                        <Input
+                            value={bankData.accountName}
+                            onChange={(e) => setBankData({ ...bankData, accountName: e.target.value })}
+                            className="mt-2 bg-white/5 border-white/10 text-white"
+                            placeholder="Account holder name"
+                        />
+                    </div>
+                </motion.div>
+            )}
+
+            {/* Mobile Money Form */}
+            {paymentMethod === 'momo' && (
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="space-y-4"
+                >
+                    <div>
+                        <Label className="text-white mb-3 block">Select Provider</Label>
+                        <div className="grid grid-cols-3 gap-3">
+                            {['mtn', 'vodafone', 'airteltigo'].map((provider) => (
+                                <button
+                                    key={provider}
+                                    onClick={() => setMomoData({ ...momoData, provider })}
+                                    className={`p-3 rounded-xl text-sm font-medium transition-all ${momoData.provider === provider
+                                            ? 'bg-yellow-500 text-black'
+                                            : 'bg-white/5 text-white/70 hover:bg-white/10'
+                                        }`}
+                                >
+                                    {provider.toUpperCase()}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <div>
+                        <Label className="text-white">Phone Number</Label>
+                        <Input
+                            value={momoData.phone}
+                            onChange={(e) => setMomoData({ ...momoData, phone: e.target.value.replace(/\D/g, '') })}
+                            className="mt-2 bg-white/5 border-white/10 text-white"
+                            placeholder="0XX XXX XXXX"
+                            maxLength={10}
+                        />
+                    </div>
+                </motion.div>
+            )}
+
+            {/* Security Note */}
+            <div className="flex items-center gap-2 text-white/40 text-sm">
+                <Lock className="w-4 h-4" />
+                <span>Your payment information is secure and encrypted</span>
+            </div>
+
+            {/* Pay Button */}
+            <AnimatedButton
+                onClick={handleSubmit}
+                disabled={!isValid() || isProcessing}
+                className="w-full"
+            >
+                {isProcessing ? (
+                    <>
+                        <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                        Processing...
+                    </>
+                ) : (
+                    <>
+                        <CheckCircle className="w-5 h-5" />
+                        Pay ₵{total?.toFixed(2)}
+                    </>
+                )}
+            </AnimatedButton>
+        </div>
+    );
+}
